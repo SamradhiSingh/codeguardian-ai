@@ -1,0 +1,217 @@
+{
+ "index_patterns": [
+  "codeguardian-logs-*"
+ ],
+ "priority": 200,
+ "template": {
+  "settings": {
+   "number_of_shards": 1,
+   "number_of_replicas": 0,
+   "index.lifecycle.name": "codeguardian-logs"
+  },
+  "mappings": {
+   "dynamic_templates": [
+    {
+     "strings_as_keywords": {
+      "match_mapping_type": "string",
+      "mapping": {
+       "type": "keyword",
+       "ignore_above": 1024
+      }
+     }
+    }
+   ],
+   "properties": {
+    "@timestamp": {
+     "type": "date"
+    },
+    "message": {
+     "type": "text"
+    },
+    "exception": {
+     "type": "text"
+    },
+    "reason": {
+     "type": "text"
+    },
+    "level": {
+     "type": "keyword"
+    },
+    "service": {
+     "type": "keyword"
+    },
+    "component": {
+     "type": "keyword"
+    },
+    "logger": {
+     "type": "keyword"
+    },
+    "scan_id": {
+     "type": "keyword"
+    },
+    "trace_id": {
+     "type": "keyword"
+    },
+    "span_id": {
+     "type": "keyword"
+    },
+    "metric": {
+     "type": "keyword"
+    },
+    "mode": {
+     "type": "keyword"
+    },
+    "status": {
+     "type": "keyword"
+    },
+    "decision": {
+     "type": "keyword"
+    },
+    "repo": {
+     "type": "keyword"
+    },
+    "validator": {
+     "type": "keyword"
+    },
+    "error_type": {
+     "type": "keyword"
+    },
+    "host": {
+     "type": "keyword"
+    },
+    "source_file": {
+     "type": "keyword"
+    },
+    "tags": {
+     "type": "keyword"
+    },
+    "findings": {
+     "type": "long"
+    },
+    "critical": {
+     "type": "long"
+    },
+    "major": {
+     "type": "long"
+    },
+    "minor": {
+     "type": "long"
+    },
+    "info": {
+     "type": "long"
+    },
+    "candidates": {
+     "type": "long"
+    },
+    "validated": {
+     "type": "long"
+    },
+    "rejected": {
+     "type": "long"
+    },
+    "suppressed": {
+     "type": "long"
+    },
+    "files": {
+     "type": "long"
+    },
+    "static": {
+     "type": "long"
+    },
+    "llm": {
+     "type": "long"
+    },
+    "merged": {
+     "type": "long"
+    },
+    "tokens": {
+     "type": "long"
+    },
+    "llm_calls": {
+     "type": "long"
+    },
+    "blocking": {
+     "type": "long"
+    },
+    "defects": {
+     "type": "long"
+    },
+    "attempt": {
+     "type": "long"
+    },
+    "rebuilds": {
+     "type": "long"
+    },
+    "seconds": {
+     "type": "double"
+    },
+    "duration_seconds": {
+     "type": "double"
+    },
+    "agent": {
+     "type": "keyword"
+    },
+    "mcp_server": {
+     "type": "keyword"
+    },
+    "mcp_tool": {
+     "type": "keyword"
+    },
+    "outcome": {
+     "type": "keyword"
+    },
+    "http_method": {
+     "type": "keyword"
+    },
+    "api_path": {
+     "type": "keyword"
+    },
+    "duration_ms": {
+     "type": "double"
+    },
+    "http_status": {
+     "type": "long"
+    },
+    "error_detail": {
+     "type": "text"
+    },
+    "action": {
+     "type": "keyword"
+    },
+    "route": {
+     "type": "keyword"
+    },
+    "review_action": {
+     "type": "keyword"
+    },
+    "reviewer": {
+     "type": "keyword"
+    },
+    "rule": {
+     "type": "keyword"
+    },
+    "model": {
+     "type": "keyword"
+    },
+    "file_path": {
+     "type": "keyword"
+    },
+    "cwe": {
+     "type": "keyword"
+    },
+    "prompt_tokens": {
+     "type": "long"
+    },
+    "completion_tokens": {
+     "type": "long"
+    },
+    "pr_number": {
+     "type": "long"
+    },
+    "kind": {
+     "type": "keyword"
+    }
+   }
+  }
+ }
+}

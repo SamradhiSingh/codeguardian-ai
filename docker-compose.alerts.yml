@@ -1,0 +1,24 @@
+# Alertmanager: forwards the Prometheus alerts to Slack (use it with docker-compose.monitoring.yml).
+#   1. put SLACK_WEBHOOK_URL=https://hooks.slack.com/services/... in .env
+#   2. docker compose -f docker-compose.alerts.yml up -d
+#   3. docker compose -f docker-compose.monitoring.yml restart prometheus   (Prometheus then sends its alerts here)
+#   Alertmanager page: http://localhost:9093
+# (The full Docker stack, docker-compose.yml, already includes Alertmanager.)
+services:
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    ports: ["9093:9093"]
+    environment:
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    # write the webhook URL to a file Alertmanager reads, so the secret never goes into a config file
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - printf '%s' "$$SLACK_WEBHOOK_URL" > /alertmanager/slack_url &&
+        exec /bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - amdata:/alertmanager
+    restart: unless-stopped
+
+volumes:
+  amdata:

@@ -1,0 +1,38 @@
+id,file_path,start_line,end_line,category,severity,cwe,title
+GT-01,shopapp/config.py,5,5,vulnerability,critical,CWE-798,Hard-coded application secret key
+GT-02,shopapp/config.py,6,7,vulnerability,critical,CWE-798,Hard-coded AWS credentials
+GT-03,shopapp/config.py,8,8,vulnerability,minor,CWE-489,Debug mode enabled in configuration
+GT-04,shopapp/db.py,14,15,vulnerability,critical,CWE-89,SQL injection through f-string query
+GT-05,shopapp/db.py,30,31,vulnerability,critical,CWE-89,SQL injection through string concatenation (LIKE and ORDER BY)
+GT-06,shopapp/db.py,11,16,bug,minor,CWE-404,Database connection is never closed
+GT-07,shopapp/auth.py,8,8,vulnerability,major,CWE-328,MD5 used to hash passwords
+GT-08,shopapp/auth.py,13,13,vulnerability,major,CWE-330,Session token generated with non-cryptographic random
+GT-09,shopapp/auth.py,19,19,vulnerability,minor,CWE-208,Password hash compared with non-constant-time equality
+GT-10,shopapp/auth.py,23,23,vulnerability,major,CWE-703,assert used for an authorisation check
+GT-11,shopapp/files.py,12,14,vulnerability,major,CWE-22,Path traversal in file download
+GT-12,shopapp/files.py,18,18,vulnerability,critical,CWE-502,Unsafe pickle deserialisation of user data
+GT-13,shopapp/files.py,22,22,vulnerability,major,CWE-20,Unsafe yaml.load without SafeLoader
+GT-14,shopapp/files.py,26,26,vulnerability,minor,CWE-377,Insecure temporary file (mktemp)
+GT-15,shopapp/utils.py,6,6,vulnerability,critical,CWE-78,OS command injection with shell=True
+GT-16,shopapp/utils.py,10,10,vulnerability,critical,CWE-95,eval of user-controlled expression
+GT-17,shopapp/utils.py,13,13,bug,minor,,Mutable default argument
+GT-18,shopapp/utils.py,20,22,error,minor,CWE-396,Bare except that silently swallows errors
+GT-19,shopapp/utils.py,26,26,code_smell,info,,Comparison to None with ==
+GT-20,shopapp/utils.py,29,57,code_smell,info,,Long and deeply nested function with too many parameters
+GT-21,shopapp/utils.py,56,56,code_smell,info,,Unused local variable
+GT-22,shopapp/api.py,30,30,vulnerability,major,CWE-295,TLS certificate verification disabled
+GT-23,shopapp/api.py,35,35,vulnerability,major,CWE-489,Flask debug mode on a public interface
+GT-24,requirements.txt,1,1,vulnerability,major,CWE-1395,Vulnerable dependency Flask 0.12 (CVE-2018-1000656)
+GT-25,requirements.txt,2,2,vulnerability,major,CWE-1395,Vulnerable dependency requests 2.19.0 (CVE-2018-18074)
+GT-26,requirements.txt,3,3,vulnerability,critical,CWE-1395,Vulnerable dependency PyYAML 5.3 (CVE-2020-14343)
+GT-27,shopapp/api.py,30,30,bug,minor,CWE-400,HTTP request without a timeout
+GT-28,shopapp/orders.py,2,2,code_smell,info,,Unused import json
+GT-29,shopapp/orders.py,10,11,bug,major,CWE-193,Off-by-one loop indexes past the end of the list
+GT-30,shopapp/orders.py,16,16,bug,major,CWE-476,Possible None dereference of dict.get result
+GT-31,shopapp/orders.py,20,22,bug,minor,CWE-404,File handle is never closed
+GT-32,shopapp/orders.py,27,27,bug,minor,CWE-595,Identity comparison with a string literal
+GT-33,shopapp/orders.py,31,31,vulnerability,critical,CWE-78,OS command injection via os.system
+GT-34,shopapp/orders.py,35,35,code_smell,info,,Global variable mutated
+GT-35,shopapp/orders.py,43,43,code_smell,info,,Unreachable code after return
+GT-36,shopapp/orders.py,47,47,code_smell,info,,TODO left in code
+GT-37,shopapp/orders.py,48,48,code_smell,info,,print used instead of logging

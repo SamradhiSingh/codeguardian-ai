@@ -1,0 +1,50 @@
+# Alert rules (shown in Prometheus -> Alerts and in the Grafana dashboard).
+groups:
+  - name: codeguardian
+    rules:
+      - alert: OrchestratorDown
+        expr: up{job="codeguardian-orchestrator"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "CodeGuardian orchestrator is down"
+          description: "Prometheus cannot reach the orchestrator for 1 minute - no scans or PR checks can run."
+
+      - alert: ScanFailures
+        expr: sum(increase(codeguardian_scans_total{status="failed"}[15m])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "Scans are failing"
+          description: "{{ $value | humanize }} scan(s) failed in the last 15 minutes. Failed PR scans are blocked (fail closed) - check the orchestrator logs."
+
+      - alert: AgentCallFailures
+        expr: sum by (agent) (increase(codeguardian_agent_calls_total{outcome="failure"}[10m])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "Agent {{ $labels.agent }} is failing"
+          description: "Calls to the {{ $labels.agent }} agent failed after retry in the last 10 minutes."
+
+      - alert: SlowScans
+        expr: histogram_quantile(0.95, sum by (le) (rate(codeguardian_scan_duration_seconds_bucket[30m]))) > 300
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Scans are slow"
+          description: "95% of scans take longer than {{ $value | humanizeDuration }} (target: PR checks under 5 minutes)."
+
+      - alert: HighPRBlockRate
+        expr: >
+          sum(increase(codeguardian_pr_decisions_total{decision="block"}[1h]))
+          / clamp_min(sum(increase(codeguardian_pr_decisions_total[1h])), 1) > 0.8
+          and sum(increase(codeguardian_pr_decisions_total[1h])) >= 5
+        labels: { severity: info }
+        annotations:
+          summary: "Most PRs are being blocked"
+          description: "Over 80% of PRs were blocked in the last hour - check for false positives or a broken tool."
+
+      - alert: HighLLMTokenUse
+        expr: sum(increase(codeguardian_llm_tokens_total[1h])) > 2000000
+        labels: { severity: warning }
+        annotations:
+          summary: "High Azure OpenAI token use"
+          description: "{{ $value | humanize }} tokens used in the last hour - check cost."

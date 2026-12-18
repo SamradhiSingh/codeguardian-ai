@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeGuardian AI</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#172033; --ink-2:#44506a; --ink-3:#6b768c; --paper:#f3f5f8; --sheet:#fff; --line:#dce1e8; --line-2:#e9edf2;
+    --act:#0f766e; --act-ink:#0b5d57; --act-soft:#e3f2f0;
+    --crit:#b42318; --crit-soft:#fdecea; --major:#c2560c; --major-soft:#fdf0e5; --minor:#a16207; --minor-soft:#fbf3dc;
+    --info:#476582; --info-soft:#e9eff5; --ok:#15803d; --ok-soft:#e5f4ea;
+    --sans:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.55 var(--sans); color: var(--ink); background: var(--paper); }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; }
+
+  /* header */
+  header { background: var(--ink); color: #fff; height: 58px; padding: 0 28px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 17px; font-weight: 600; margin: 0; letter-spacing: .1px; }
+  header .tag { color: #a9b4c8; font-size: 13px; }
+  .sys { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #d5dbe6; background: rgba(255,255,255,.07);
+          border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #8b95a7; flex: none; }
+  .dot.on { background: #4ade80; }
+
+  /* metrics strip */
+  .strip { background: var(--sheet); border-bottom: 1px solid var(--line); }
+  .strip .in { max-width: 1320px; margin: 0 auto; padding: 14px 28px; display: grid; grid-template-columns: repeat(5, 1fr); }
+  .stat { padding: 0 20px; border-left: 1px solid var(--line-2); }
+  .stat:first-child { border-left: 0; padding-left: 0; }
+  .stat span { color: var(--ink-3); font-size: 12.5px; }
+  .stat b { display: block; font-size: 24px; font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .stat a { color: var(--act); font-size: 12.5px; }
+
+  /* layout */
+  main { max-width: 1320px; margin: 0 auto; padding: 22px 28px 60px; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .rail { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 18px; }
+  .panel { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; }
+  .panel > .hd { padding: 14px 18px 0; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+  .panel > .bd { padding: 12px 18px 18px; }
+  .hint { color: var(--ink-3); font-size: 12.5px; }
+
+  /* form */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--paper); border-radius: 8px; padding: 3px; margin-bottom: 12px; }
+  .seg button { border: 0; background: none; padding: 6px 0; border-radius: 6px; cursor: pointer; color: var(--ink-2); font-weight: 500; }
+  .seg button[aria-selected="true"] { background: var(--sheet); color: var(--ink); box-shadow: 0 1px 2px rgba(23,32,51,.12); }
+  label { display: block; font-size: 12.5px; color: var(--ink-2); margin: 10px 0 4px; font-weight: 500; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  input:focus, select:focus { border-color: var(--act); outline: none; box-shadow: 0 0 0 3px var(--act-soft); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 8px;
+         padding: 8px 14px; cursor: pointer; font-weight: 500; text-decoration: none; background: var(--act); color: #fff; }
+  .btn:hover { background: var(--act-ink); }
+  .btn.wide { width: 100%; margin-top: 14px; padding: 10px; }
+  .btn.quiet { background: #fff; color: var(--ink); border-color: var(--line); }
+  .btn.quiet:hover { border-color: var(--ink-3); background: #fff; }
+  .btn.sm { padding: 4px 10px; font-size: 12.5px; }
+  .btn.danger { background: var(--crit); } .btn.danger:hover { background: #8f1c13; }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+
+  /* runs list */
+  .runs { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; }
+  .runs li + li { border-top: 1px solid var(--line-2); }
+  .runs button { width: 100%; text-align: left; border: 0; background: none; padding: 10px 18px; cursor: pointer; display: grid;
+                 grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .runs button:hover { background: #f7f9fb; }
+  .runs button[aria-current="true"] { background: var(--act-soft); box-shadow: inset 3px 0 0 var(--act); }
+  .runs .r1 { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .runs .r2 { grid-column: 1; color: var(--ink-3); font-size: 12px; }
+  .runs .n { grid-row: 1 / 3; grid-column: 2; align-self: center; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 12.5px; }
+  .empty { padding: 18px; color: var(--ink-3); }
+
+  /* status */
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+  .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+  .status.good::before { background: var(--ok); } .status.bad::before { background: var(--crit); } .status.wait::before { background: var(--major); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  /* run sheet */
+  .sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .sheet .top { padding: 22px 26px 18px; border-bottom: 1px solid var(--line-2); }
+  .sheet h2 { margin: 0; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; color: var(--ink-3); font-size: 12.5px; }
+  .meta .err { color: var(--crit); }
+
+  .verdict { padding: 22px 26px; display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 28px; align-items: center; border-bottom: 1px solid var(--line-2); }
+  .verdict .word { font-size: 40px; font-weight: 600; line-height: 1.05; letter-spacing: -.5px; }
+  .verdict .why { color: var(--ink-2); margin-top: 6px; font-size: 13.5px; }
+  .v-block .word { color: var(--crit); } .v-approve .word, .v-clean .word { color: var(--ok); } .v-warn .word { color: var(--minor); }
+  .v-fail .word { color: var(--crit); } .v-run .word { color: var(--ink-3); }
+  .spectrum { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line-2); gap: 2px; }
+  .spectrum i { display: block; min-width: 4px; }
+  .legend { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 12px; }
+  .legend div { border-left: 3px solid; padding-left: 10px; }
+  .legend b { display: block; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .legend span { font-size: 12.5px; color: var(--ink-2); text-transform: capitalize; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; padding: 14px 26px; border-bottom: 1px solid var(--line-2); align-items: center; }
+  .actions .hint { margin-left: auto; }
+
+  .review { margin: 18px 26px 0; padding: 16px 18px; border: 1px solid #f3c7c2; background: var(--crit-soft); border-radius: 10px; }
+  .review h3 { margin: 0 0 2px; font-size: 15px; color: var(--crit); }
+  .review .grid { display: grid; grid-template-columns: 1fr 2fr; gap: 0 12px; }
+  .review .row { display: flex; gap: 8px; margin-top: 12px; }
+
+  /* pipeline */
+  .block { padding: 20px 26px; border-bottom: 1px solid var(--line-2); }
+  .block h3 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .pipe { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: relative; }
+  .step { padding: 0 12px 0 0; position: relative; }
+  .step .bar { height: 4px; border-radius: 2px; background: var(--line); margin-bottom: 10px; }
+  .step.done .bar { background: var(--act); } .step.fail .bar { background: var(--crit); } .step.now .bar { background: var(--major); }
+  .step b { font-weight: 600; font-size: 13.5px; display: block; }
+  .step span { color: var(--ink-3); font-size: 12.5px; display: block; }
+  details.more { margin-top: 14px; }
+  details.more summary { cursor: pointer; color: var(--act); font-weight: 500; font-size: 13px; }
+  .checks { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  .checks td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line-2); vertical-align: top; }
+  .checks td:first-child { width: 28px; }
+  .ok-t { color: var(--ok); } .bad-t { color: var(--crit); }
+
+  /* findings */
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+  .filters button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 2px 11px; font-size: 12.5px; cursor: pointer; color: var(--ink-2); }
+  .filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .finding { border: 1px solid var(--line); border-left: 4px solid var(--sev); border-radius: 8px; margin-top: 12px; background: #fff; }
+  .finding .fh { padding: 12px 16px 8px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .finding .title { font-weight: 600; font-size: 14.5px; }
+  .finding .title .id { color: var(--ink-3); font-weight: 500; font-family: var(--mono); font-size: 12px; margin-right: 6px; }
+  .sev { font-size: 12px; font-weight: 600; color: var(--sev); background: var(--sev-soft); border-radius: 6px; padding: 1px 8px; text-transform: capitalize; align-self: start; }
+  .finding .loc { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-3); font-size: 12.5px; }
+  .finding .loc .path { color: var(--ink-2); font-family: var(--mono); font-size: 12px; }
+  .new { color: var(--act); font-weight: 600; }
+  .code { margin: 0 16px; background: #0f1724; color: #dbe4f0; border-radius: 6px; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; padding: 8px 0; }
+  .code div { display: grid; grid-template-columns: 52px 1fr; white-space: pre; }
+  .code div i { font-style: normal; color: #6b7a90; text-align: right; padding-right: 14px; user-select: none; }
+  .finding .body { padding: 10px 16px 14px; display: grid; gap: 8px; }
+  .finding .body p { margin: 0; color: var(--ink-2); }
+  .fix { background: var(--ok-soft); border-radius: 6px; padding: 8px 10px; color: #14532d; }
+  .fix b { font-weight: 600; }
+  .refs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .refs span { font-size: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 0 7px; color: var(--ink-2); }
+  .fb { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+  .fb input { width: auto; flex: 1 1 140px; padding: 5px 8px; }
+  .sev-critical { --sev: var(--crit); --sev-soft: var(--crit-soft); } .sev-major { --sev: var(--major); --sev-soft: var(--major-soft); }
+  .sev-minor { --sev: var(--minor); --sev-soft: var(--minor-soft); } .sev-info { --sev: var(--info); --sev-soft: var(--info-soft); }
+
+  .welcome { padding: 46px 40px; }
+  .welcome h2 { font-size: 24px; margin: 0 0 8px; }
+  .welcome p { color: var(--ink-2); max-width: 60ch; margin: 0 0 18px; }
+  .welcome ol { margin: 0; padding-left: 20px; color: var(--ink-2); max-width: 64ch; }
+  .welcome li { margin: 6px 0; }
+
+  .toast { position: fixed; right: 24px; bottom: 24px; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 8px;
+           max-width: 380px; box-shadow: 0 6px 20px rgba(23,32,51,.25); opacity: 0; transform: translateY(8px); transition: .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: none; } .toast.err { background: var(--crit); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; } .rail { position: static; }
+    .strip .in { grid-template-columns: repeat(3, 1fr); row-gap: 12px; } .stat:nth-child(4) { border-left: 0; padding-left: 0; }
+    .verdict { grid-template-columns: 1fr; gap: 16px; } .pipe { grid-template-columns: 1fr 1fr; row-gap: 14px; }
+    header .tag { display: none; } .sys { display: none; }
+  }
+  @media (max-width: 600px) {
+    .strip .in { grid-template-columns: 1fr 1fr; padding: 12px 18px; } .stat { padding: 0 0 0 14px; } .stat:nth-child(odd) { border-left: 0; padding-left: 0; }
+    .stat:nth-child(4) { border-left: 1px solid var(--line-2); padding-left: 14px; } main { padding: 16px 14px 40px; }
+    .legend b { font-size: 18px; } .verdict .word { font-size: 32px; } .sheet .top, .verdict, .block, .actions { padding-left: 18px; padding-right: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="#5eead4" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/><path fill="#172033" d="m10.6 15.6-3.2-3.2 1.4-1.4 1.8 1.8 4.6-4.6 1.4 1.4z"/></svg>
+  <h1>CodeGuardian AI</h1>
+  <span class="tag">Code review and pull request security gate</span>
+  <div class="sys" id="sys" aria-label="System setup"></div>
+</header>
+
+<div class="strip"><div class="in" id="metrics" aria-live="polite"></div></div>
+
+<main>
+  <aside class="rail">
+    <section class="panel">
+      <div class="hd">New scan</div>
+      <div class="bd">
+        <div class="seg" role="tablist" aria-label="Scan type">
+          <button role="tab" id="tab-repo" aria-selected="true" aria-controls="form-repo" onclick="tab('repo')">Repository</button>
+          <button role="tab" id="tab-pr" aria-selected="false" aria-controls="form-pr" onclick="tab('pr')">Pull request</button>
+        </div>
+        <form id="form-repo" role="tabpanel" aria-labelledby="tab-repo" onsubmit="startScan(event)">
+          <label for="repo">Repository</label>
+          <input id="repo" value="demo" placeholder="demo, owner/name or an https Git URL" required>
+          <label for="ref">Branch</label>
+          <input id="ref" value="main">
+          <label for="corrupt">Report check test</label>
+          <select id="corrupt">
+            <option value="">Normal scan</option>
+            <option value="once">Break the report once (should recover)</option>
+            <option value="always">Break it every time (should fail safely)</option>
+          </select>
+          <button class="btn wide" id="go-repo" type="submit">Start scan</button>
+          <p class="hint" style="margin:8px 0 0">Use <b>demo</b> to scan the built-in test shop app with 37 planted mistakes.</p>
+        </form>
+        <form id="form-pr" role="tabpanel" aria-labelledby="tab-pr" onsubmit="startPR(event)" hidden>
+          <label for="prrepo">Repository</label>
+          <input id="prrepo" placeholder="your-user/codeguardian-test" required>
+          <label for="prnum">Pull request number</label>
+          <input id="prnum" type="number" min="1" required>
+          <button class="btn wide" id="go-pr" type="submit">Check pull request</button>
+          <p class="hint" style="margin:8px 0 0">GitHub starts these automatically through the webhook. Use this to run one by hand.</p>
+        </form>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="hd">Runs <span class="hint" id="runcount"></span></div>
+      <div class="bd" style="padding:8px 0 0"><ul class="runs" id="runs"></ul></div>
+    </section>
+
+    <details class="panel" id="settings">
+      <summary class="hd" style="padding-bottom:14px;cursor:pointer">API key</summary>
+      <div class="bd" style="padding-top:0">
+        <input id="key" type="password" placeholder="Only needed when API_KEY is set" aria-label="API key" oninput="saveKey(this.value)">
+      </div>
+    </details>
+  </aside>
+
+  <section class="sheet" id="detail" aria-live="polite"></section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SEV = ["critical", "major", "minor", "info"];
+const SEV_COLOR = {critical: "var(--crit)", major: "var(--major)", minor: "var(--minor)", info: "var(--info)"};
+const DONE = ["completed", "approved", "blocked", "awaiting human review", "approved by override", "failed"];
+let selected = null, lastSig = "", filter = "all", openFb = null, keyMem = "";
+try { keyMem = localStorage.cgKey || ""; } catch (e) {}
+$("key").value = keyMem;
+function saveKey(v) { keyMem = v; try { localStorage.cgKey = v; } catch (e) {} }
+const headers = () => ({"Content-Type": "application/json", "X-API-Key": keyMem});
+
+function toast(msg, bad) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast show" + (bad ? " err" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "toast", 3600);
+}
+async function post(url, body) {
+  const r = await fetch(url, {method: "POST", headers: headers(), body: JSON.stringify(body)});
+  let d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    const msg = r.status === 401 ? "The API key is missing or wrong. Add it under API key." :
+      (typeof d.detail === "string" ? d.detail : Array.isArray(d.detail) ? d.detail.map((x) => x.msg).join("; ") : "The request failed.");
+    toast(msg, true); throw new Error(msg);
+  }
+  return d;
+}
+function tab(which) {
+  for (const k of ["repo", "pr"]) { $("tab-" + k).setAttribute("aria-selected", k === which); $("form-" + k).hidden = k !== which; }
+}
+async function busy(btn, label, fn) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+  try { await fn(); } finally { btn.disabled = false; btn.textContent = old; }
+}
+function startScan(e) {
+  e.preventDefault();
+  busy($("go-repo"), "Starting…", async () => {
+    const d = await post("/scans", {repo: $("repo").value.trim(), ref: $("ref").value.trim() || "main", corrupt_report: $("corrupt").value || null});
+    select(d.scan_id); toast("Scan started.");
+  }).catch(() => {});
+}
+function startPR(e) {
+  e.preventDefault();
+  busy($("go-pr"), "Starting…", async () => {
+    const d = await post("/prs/scan", {repo: $("prrepo").value.trim(), number: Number($("prnum").value)});
+    select(d.scan_id); toast("Pull request check started.");
+  }).catch(() => {});
+}
+function select(id) { selected = id; lastSig = ""; filter = "all"; openFb = null; refresh(); }
+
+function statusOf(s) {
+  const good = ["completed", "approved", "approved by override"], bad = ["failed", "blocked", "awaiting human review"];
+  const cls = good.includes(s) ? "good" : bad.includes(s) ? "bad" : "wait";
+  return `<span class="status ${cls}">${esc(s || "queued")}</span>`;
+}
+function when(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000), mins = Math.round((Date.now() - d) / 60000);
+  return mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : d.toLocaleString([], {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+}
+
+async function refresh() {
+  try {
+    const runs = await (await fetch("/scans")).json();
+    $("runcount").textContent = runs.length ? `${runs.length}` : "";
+    $("runs").innerHTML = runs.map((r) => `<li><button aria-current="${r.id === selected}" onclick="select('${esc(r.id)}')">
+        <span class="r1">${esc(r.repo)}${r.pr_number ? ` <span class="hint">#${r.pr_number}</span>` : ""}</span>
+        <span class="r2">${statusOf(r.status)} &nbsp; ${esc(when(r.started))}</span>
+        <span class="n">${r.total ?? ""}${r.total != null ? '<br><span class="hint">findings</span>' : ""}</span></button></li>`).join("")
+      || `<li class="empty">No runs yet. Start a scan above.</li>`;
+    if (!selected && runs.length) selected = runs[0].id;
+    const m = await (await fetch("/api/metrics")).json();
+    const tiles = [["Scans run", m.scans], ["Average scan time", `${m.avg_duration_seconds} s`],
+      ["Pull requests blocked", `${Math.round(m.pr_block_rate * 100)}%`], ["False alarms removed", `${Math.round(m.validator_rejection_rate * 100)}%`],
+      ["AI tokens per scan", m.avg_tokens_per_scan || 0]];
+    $("metrics").innerHTML = tiles.map(([k, v]) => `<div class="stat"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+    if (selected) await showRun(selected); else showWelcome();
+  } catch (e) { /* server restarting - try again on the next tick */ }
+}
+
+function showWelcome() {
+  if (lastSig === "welcome") return; lastSig = "welcome";
+  $("detail").innerHTML = `<div class="welcome"><h2>Check code before it ships</h2>
+    <p>CodeGuardian reads the code, finds security holes, bugs and bad habits, double-checks each one, writes a report and decides whether a pull request is safe to merge.</p>
+    <ol><li>Leave the repository as <b>demo</b> and press <b>Start scan</b>.</li>
+    <li>Open the run to see the verdict, each problem with its file and line, and how to fix it.</li>
+    <li>Download the report as HTML, PDF or JSON.</li></ol></div>`;
+}
+
+function verdictOf(r, w, f) {
+  const d = w.decision && w.decision.decision;
+  if (r.status === "failed") return ["v-fail", "Failed safely", r.error || "Something went wrong, so nothing was approved."];
+  if (!DONE.includes(r.status)) return ["v-run", "Checking…", `Step: ${r.status || "queued"}. This page updates by itself.`];
+  if (r.status === "approved by override") return ["v-approve", "Approved by reviewer", w.decision ? w.decision.reason : ""];
+  if (d === "block") return ["v-block", "Blocked", w.decision.reason];
+  if (d === "approve_with_warnings") return ["v-warn", "Approved with warnings", w.decision.reason];
+  if (d === "approve") return ["v-approve", "Approved", w.decision.reason];
+  const c = r.counts || {};
+  if ((c.critical || 0) + (c.major || 0)) return ["v-block", "Needs fixes", `${(c.critical || 0) + (c.major || 0)} serious problems would block a pull request.`];
+  if (f.length) return ["v-warn", "Minor issues only", "Nothing serious; small issues are listed below."];
+  return ["v-clean", "Clean", "No problems found."];
+}
+
+function pipeline(r, w) {
+  const st = r.status || "", rv = w.report_validation, failed = st === "failed", done = DONE.includes(st) && !failed;
+  // which step is running now: 0 scanner, 1 validator, 2 report, 3 report check, 4 gate
+  let active = st.startsWith("validating") ? 1 : (st.startsWith("reporting") || st.startsWith("rebuilding")) ? 2 : 0;
+  if (rv && !failed) active = Math.max(active, 4);
+  if (failed) active = rv && rv.status !== "approved" ? 3 : w.validated != null ? 2 : w.candidates != null ? 1 : 0;
+  const steps = [
+    ["Scanner", w.candidates != null ? `${w.candidates} possible problems` : "finds problems", 1],
+    ["Code validator", w.validated != null ? `${w.validated} kept, ${(w.rejected || []).length} removed` : "removes false alarms", 2],
+    ["Report", w.retry_count ? `rebuilt ${w.retry_count}×` : "explains and fixes", 3],
+    ["Report check", rv ? `${rv.status} (${rv.checks.filter((x) => x.passed).length}/${rv.checks.length} checks)` : "checks the report", 5],
+    [r.mode === "pr" ? "PR gate" : "Result", failed ? "stopped - nothing approved" : w.decision ? w.decision.decision.replaceAll("_", " ") : (r.mode === "pr" ? "block or approve" : done ? "saved" : "waiting"), 6],
+  ];
+  return steps.map(([name, sub], i) => {
+    const cls = done || i < active ? "done" : i === active ? (failed ? "fail" : "now") : "";
+    return `<div class="step ${cls}"><div class="bar"></div><b>${name}</b><span>${esc(sub)}</span></div>`;
+  }).join("");
+}
+
+function maskSecret(x) {
+  return x.cwe === "CWE-798" ? x.evidence.replace(/(["'])([^"'\s]{4})[^"'\s]+\1/g, "$1$2********$1") : x.evidence;
+}
+function codeBlock(x) {
+  return `<div class="code" role="figure" aria-label="Code at ${esc(x.file_path)} line ${x.start_line}">${maskSecret(x).split("\n")
+    .map((l, i) => `<div><i>${x.start_line + i}</i><span>${esc(l)}</span></div>`).join("")}</div>`;
+}
+function findingCard(x, r, id) {
+  const fb = r.mode === "repo" ? (openFb === x.id
+    ? `<form class="fb" onsubmit="sendFb(event,'${esc(id)}','${esc(x.id)}')">
+         <input name="user" placeholder="Your name" aria-label="Your name" required minlength="2">
+         <input name="reason" placeholder="Why? (optional)" aria-label="Reason">
+         <select name="decision" aria-label="Decision" style="width:auto"><option value="false_positive">Not a real problem</option><option value="accepted_risk">Accept the risk</option></select>
+         <button class="btn sm" type="submit">Save</button><button class="btn sm quiet" type="button" onclick="openFb=null;lastSig='';refresh()">Cancel</button></form>`
+    : `<div><button class="btn sm quiet" onclick="openFb='${esc(x.id)}';lastSig='';refresh()">Not a real problem? Give feedback</button></div>`) : "";
+  const tags = [x.cwe, x.owasp, ...(x.references || [])].filter(Boolean);
+  return `<article class="finding sev-${esc(x.severity)}">
+    <div class="fh"><div class="title"><span class="id">${esc(x.id)}</span>${esc(x.title)}</div><span class="sev">${esc(x.severity)}</span>
+      <div class="loc"><span class="path">${esc(x.file_path)}:${x.start_line}${x.end_line > x.start_line ? "–" + x.end_line : ""}</span>
+        <span>${esc(x.category)}</span><span>${Math.round((x.confidence || 0) * 100)}% sure</span>
+        ${x.source ? `<span>found by ${esc(x.source)}</span>` : ""}<span class="${x.status === "new" ? "new" : ""}">${esc(x.status)}</span></div></div>
+    ${codeBlock(x)}
+    <div class="body">${x.explanation ? `<p>${esc(x.explanation)}</p>` : ""}
+      ${x.suggested_fix ? `<div class="fix"><b>How to fix:</b> ${esc(x.suggested_fix)}</div>` : ""}
+      ${tags.length ? `<div class="refs">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>` : ""}${fb}</div></article>`;
+}
+
+async function showRun(id) {
+  const d = await (await fetch("/scans/" + encodeURIComponent(id))).json();
+  if (!d.run) return;
+  const keepDetails = $("trace") && $("trace").open;
+  const sig = JSON.stringify([d, filter, openFb]);
+  if (sig === lastSig) return;
+  if (document.activeElement && $("detail").contains(document.activeElement) && document.activeElement.tagName === "INPUT") return;
+  lastSig = sig;
+  const r = d.run, w = d.workflow || {}, f = d.findings || [], c = r.counts || {};
+  const [vcls, word, why] = verdictOf(r, w, f);
+  const total = SEV.reduce((a, s) => a + (c[s] || 0), 0);
+  const failed = r.status === "failed";
+  const shown = failed ? [] : filter === "all" ? f : f.filter((x) => x.severity === filter);
+  const rv = w.report_validation;
+  const done = DONE.includes(r.status) && r.status !== "failed";
+  $("detail").innerHTML = `
+    <div class="top"><h2>${esc(r.repo)}${r.pr_number ? ` <span class="hint" style="font-size:16px;font-weight:500">pull request #${r.pr_number}</span>` : ""} ${statusOf(r.status)}</h2>
+      <div class="meta"><span class="mono">${esc(id)}</span><span>${(w.files || []).length} file${(w.files || []).length === 1 ? "" : "s"}</span>
+        ${r.commit ? `<span>commit <span class="mono">${esc(String(r.commit).slice(0, 12))}</span></span>` : ""}<span>${esc(when(r.started))}</span></div></div>
+    <div class="verdict ${vcls}"><div><div class="word">${esc(word)}</div><div class="why">${esc(why)}</div></div>
+      <div><div class="spectrum" role="img" aria-label="${SEV.map((s) => `${c[s] || 0} ${s}`).join(", ")}">
+        ${total ? SEV.filter((s) => c[s]).map((s) => `<i style="flex:${c[s]};background:${SEV_COLOR[s]}"></i>`).join("") : ""}</div>
+        <div class="legend">${SEV.map((s) => `<div style="border-color:${SEV_COLOR[s]}"><b>${c[s] ?? 0}</b><span>${s}</span></div>`).join("")}</div></div></div>
+    ${w.interrupted ? `<div class="review"><h3>Waiting for a person to decide</h3><p class="hint" style="margin:0">The gate blocked this pull request. A reviewer can keep the block, or approve it with a reason. Both are saved for audit.</p>
+      <div class="grid"><div><label for="ovUser">Your name</label><input id="ovUser"></div><div><label for="ovReason">Reason (needed to approve)</label><input id="ovReason"></div></div>
+      <div class="row"><button class="btn danger" onclick="override('${esc(id)}','override')">Approve anyway</button><button class="btn quiet" onclick="override('${esc(id)}','keep')">Keep the block</button></div></div>` : ""}
+    ${done ? `<div class="actions"><a class="btn" href="/scans/${esc(id)}/report.html" target="_blank" rel="noopener">Open report</a>
+      <a class="btn quiet" href="/scans/${esc(id)}/report.pdf" target="_blank" rel="noopener">Download PDF</a>
+      <a class="btn quiet" href="/scans/${esc(id)}/report.json" target="_blank" rel="noopener">JSON</a>
+      <span class="hint">Secrets in the code are masked in every report.</span></div>` : ""}
+    <div class="block"><h3>How the agents handled it</h3><div class="pipe">${pipeline(r, w)}</div>
+      <details class="more" id="trace" ${keepDetails ? "open" : ""}><summary>Show details</summary>
+        <p class="hint">Tools run: ${Object.entries(w.tool_status || {}).map(([k, v]) => `${esc(k)} (${esc(v)})`).join(", ") || "-"}</p>
+        ${rv ? `<p style="margin:10px 0 0">Report check by <b>${esc(rv.validator)}</b>: <b class="${rv.status === "approved" ? "ok-t" : "bad-t"}">${esc(rv.status)}</b></p>
+        <table class="checks">${rv.checks.map((x) => `<tr><td class="${x.passed ? "ok-t" : "bad-t"}">${x.passed ? "✓" : "✗"}</td><td>${esc(x.name)}</td><td class="hint">${esc(x.detail)}</td></tr>`).join("")}</table>` : ""}
+        ${(w.rejected || []).length ? `<p style="margin:12px 0 4px"><b>Removed as false alarms</b></p><ul style="margin:0">${w.rejected.map((x) => `<li><span class="mono">${esc(x.file)}:${x.line}</span> ${esc(x.title)} <span class="hint">- ${esc(x.reason)}</span></li>`).join("")}</ul>` : ""}
+        ${(w.errors || []).length ? `<p class="bad-t">${w.errors.map(esc).join("<br>")}</p>` : ""}
+      </details></div>
+    ${failed ? `<div class="block" style="border-bottom:0"><h3>Findings</h3><p class="hint" style="margin:0">This scan stopped because its report did not pass the checks, so its results are not shown. Run the scan again.</p></div>` : `
+    <div class="block" style="border-bottom:0"><h3>Findings <span class="hint">${f.length}</span>
+      <span class="filters" role="group" aria-label="Filter by severity">${["all", ...SEV].map((s) => `<button aria-pressed="${filter === s}" onclick="filter='${s}';lastSig='';refresh()">${s === "all" ? "All" : s[0].toUpperCase() + s.slice(1)} ${s === "all" ? f.length : (c[s] ?? 0)}</button>`).join("")}</span></h3>
+      ${shown.map((x) => findingCard(x, r, id)).join("") || `<p class="hint">${f.length ? "Nothing at this severity." : done ? "No problems found." : "Findings appear here when the scan finishes."}</p>`}</div>`}`;
+}
+
+async function sendFb(e, scan, finding) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  await post("/feedback", {scan_id: scan, finding_id: finding, decision: fd.get("decision"), user: fd.get("user"), reason: fd.get("reason") || ""}).catch(() => null)
+    && (toast("Saved. The next scan of this repository will hide this finding."), openFb = null, lastSig = "", refresh());
+}
+async function override(id, action) {
+  const user = $("ovUser").value.trim(), reason = $("ovReason").value.trim();
+  if (user.length < 2) { toast("Enter your name first.", true); $("ovUser").focus(); return; }
+  if (action === "override" && reason.length < 5) { toast("Give a reason (at least 5 characters) to approve.", true); $("ovReason").focus(); return; }
+  await post(`/scans/${id}/override`, {action, user, reason}).then(() => toast(action === "override" ? "Approved by reviewer - saved for audit." : "Block kept - saved for audit."))
+    .catch(() => {});
+  lastSig = ""; setTimeout(refresh, 800);
+}
+
+(async () => {
+  try {
+    const h = await (await fetch("/health")).json();
+    const items = [["AI model", h.model.startsWith("none") ? "rules only" : h.model.replace("azure-openai:", ""), !h.model.startsWith("none")],
+      ["Agents", h.agents, h.agents === "a2a"], ["Memory", h.memory, h.memory === "cosmos"], ["Knowledge", h.knowledge, h.knowledge !== "local-index"],
+      ["GitHub", h.github, h.github !== "dry-run"]];
+    $("sys").innerHTML = items.map(([k, v, on]) => `<span class="chip" title="${esc(k)}: ${esc(v)}"><span class="dot ${on ? "on" : ""}"></span>${esc(k)}: ${esc(v)}</span>`).join("");
+  } catch (e) {}
+})();
+refresh(); setInterval(refresh, 4000);
+</script>
+</body>
+</html>

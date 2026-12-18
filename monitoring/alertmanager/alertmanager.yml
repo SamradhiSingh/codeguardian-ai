@@ -1,0 +1,23 @@
+# Alertmanager: sends the Prometheus alert rules (monitoring/prometheus/alerts.yml) to Slack.
+# The Slack webhook URL is not in this file: the container writes SLACK_WEBHOOK_URL (from .env) to
+# /alertmanager/slack_url at start-up and Alertmanager reads it from there (api_url_file).
+route:
+  receiver: slack
+  group_by: [alertname]
+  group_wait: 10s        # first message ~10 s after an alert starts firing
+  group_interval: 1m
+  repeat_interval: 4h    # remind every 4 hours while it keeps firing
+
+receivers:
+  - name: slack
+    slack_configs:
+      - api_url_file: /alertmanager/slack_url
+        send_resolved: true    # also say when the problem is over
+        color: '{{ if eq .Status "firing" }}{{ if eq .CommonLabels.severity "critical" }}danger{{ else }}warning{{ end }}{{ else }}good{{ end }}'
+        title: '{{ if eq .Status "firing" }}:rotating_light: Alert{{ else }}:white_check_mark: Resolved{{ end }}: {{ .CommonLabels.alertname }}'
+        text: |-
+          {{ range .Alerts }}*{{ .Annotations.summary }}*
+          {{ .Annotations.description }}
+          Severity: `{{ .Labels.severity }}`
+          {{ end }}
+        footer: CodeGuardian AI - Prometheus alert

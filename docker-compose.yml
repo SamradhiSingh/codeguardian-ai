@@ -1,0 +1,113 @@
+# CodeGuardian AI - run every service locally (Phase 9 checkpoint: Orchestrator -> agents over A2A, agents -> tools over MCP)
+#   docker compose up --build        then open http://localhost:8000
+# Only the orchestrator is published on the host; every other service is internal to the compose network.
+x-common: &common
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - cgdata:/data           # shared locally: memory (SQLite), reports, knowledge index, repo workspace
+    - ./logs:/logs           # JSON log files for the ELK stack (docker-compose.elk.yml)
+  environment: &urls
+    REPO_MCP_URL: http://repo-mcp:8101
+    ANALYSIS_MCP_URL: http://analysis-mcp:8102
+    GITHUB_MCP_URL: http://github-mcp:8103
+    SCANNER_A2A_URL: http://scanner:8201
+    VALIDATOR_A2A_URL: http://validator:8202
+    REPORT_A2A_URL: http://report:8203
+    REPORT_VALIDATOR_A2A_URL: http://report-validator:8204
+    PRGATE_A2A_URL: http://pr-gate:8205
+    DATA_DIR: /data
+    WORK_DIR: /data/work
+    LOG_DIR: /logs
+
+services:
+  repo-mcp:
+    <<: *common
+    build: { context: ., dockerfile: mcp_servers/repo_mcp/Dockerfile }
+    image: codeguardian/repo-mcp:local
+  analysis-mcp:
+    <<: *common
+    build: { context: ., dockerfile: mcp_servers/analysis_mcp/Dockerfile }
+    image: codeguardian/analysis-mcp:local
+  github-mcp:
+    <<: *common
+    build: { context: ., dockerfile: mcp_servers/github_mcp/Dockerfile }
+    image: codeguardian/github-mcp:local
+
+  scanner:
+    <<: *common
+    build: { context: ., dockerfile: services/scanner_agent/Dockerfile }
+    image: codeguardian/scanner-agent:local
+    environment: { <<: *urls, PUBLIC_URL: "http://scanner:8201/" }
+  validator:
+    <<: *common
+    build: { context: ., dockerfile: services/validator_agent/Dockerfile }
+    image: codeguardian/validator-agent:local
+    environment: { <<: *urls, PUBLIC_URL: "http://validator:8202/" }
+  report:
+    <<: *common
+    build: { context: ., dockerfile: services/report_agent/Dockerfile }
+    image: codeguardian/report-agent:local
+    environment: { <<: *urls, PUBLIC_URL: "http://report:8203/" }
+  report-validator:
+    <<: *common
+    build: { context: ., dockerfile: services/report_validator_agent/Dockerfile }
+    image: codeguardian/report-validator-agent:local
+    environment: { <<: *urls, PUBLIC_URL: "http://report-validator:8204/" }
+  pr-gate:
+    <<: *common
+    build: { context: ., dockerfile: services/pr_gate_agent/Dockerfile }
+    image: codeguardian/pr-gate-agent:local
+    environment: { <<: *urls, PUBLIC_URL: "http://pr-gate:8205/" }
+
+  orchestrator:
+    <<: *common
+    build: { context: ., dockerfile: services/orchestrator/Dockerfile }
+    image: codeguardian/orchestrator:local
+    ports: ["8000:8000"]
+    depends_on: [repo-mcp, analysis-mcp, github-mcp, scanner, validator, report, report-validator, pr-gate]
+
+  # --- Monitoring: Prometheus scrapes /metrics on every service; Grafana shows the CodeGuardian dashboard ---
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    ports: ["9090:9090"]
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:12.1.1
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/codeguardian.json
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    depends_on: [prometheus]
+    restart: unless-stopped
+  # Alertmanager: sends the Prometheus alerts to Slack (SLACK_WEBHOOK_URL in .env)
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    ports: ["9093:9093"]
+    environment:
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - printf '%s' "$$SLACK_WEBHOOK_URL" > /alertmanager/slack_url &&
+        exec /bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - amdata:/alertmanager
+    restart: unless-stopped
+
+volumes:
+  cgdata:
+  promdata:
+  grafanadata:
+  amdata:

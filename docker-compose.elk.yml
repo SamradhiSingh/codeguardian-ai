@@ -1,0 +1,67 @@
+# ELK stack for CodeGuardian logs: Elasticsearch (stores), Logstash (collects), Kibana (search + dashboard).
+#
+#   1. start ELK:       docker compose -f docker-compose.elk.yml up -d
+#   2. run the app:     uvicorn services.orchestrator.main:app --port 8000      (or docker compose up for all services)
+#      -> every log line is also written as JSON to ./logs/*.jsonl; Logstash ships it to Elasticsearch within seconds
+#   3. open Kibana:     http://localhost:5601  ->  Dashboards -> "CodeGuardian - Logs and Scans"   (Discover for raw logs)
+#   stop:               docker compose -f docker-compose.elk.yml down        (add -v to delete the stored logs)
+#
+# Local demo settings: single node, security off, ports bound to this machine only (127.0.0.1). Needs ~3 GB RAM free
+# in Docker Desktop. Logs are kept 14 days (index lifecycle policy).
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.4
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      node.store.allow_mmap: "false"        # avoids the vm.max_map_count limit on Docker Desktop / WSL2
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+      cluster.name: codeguardian-logs
+    ports: ["127.0.0.1:9200:9200"]
+    volumes: [esdata:/usr/share/elasticsearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.4
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      SERVER_NAME: codeguardian-kibana
+      TELEMETRY_OPTIN: "false"
+    ports: ["127.0.0.1:5601:5601"]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    restart: unless-stopped
+
+  # One-off: retention policy + index template in Elasticsearch, data view + dashboard in Kibana. Exits when done.
+  elk-setup:
+    image: curlimages/curl:8.11.1
+    entrypoint: ["/bin/sh", "/setup/setup.sh"]
+    volumes: ["./monitoring/elk:/setup:ro"]
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+    restart: "no"
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.17.4
+    environment:
+      LS_JAVA_OPTS: "-Xms256m -Xmx256m"
+      XPACK_MONITORING_ENABLED: "false"
+      PIPELINE_ECS_COMPATIBILITY: disabled
+    volumes:
+      - ./monitoring/elk/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./logs:/logs:ro                     # the JSON log files written by CodeGuardian
+      - lsdata:/usr/share/logstash/data     # remembers how far each file was read
+    depends_on:
+      elasticsearch: {condition: service_healthy}
+      elk-setup: {condition: service_completed_successfully}   # index template must exist before the first log line
+    restart: unless-stopped
+
+volumes:
+  esdata:
+  lsdata:

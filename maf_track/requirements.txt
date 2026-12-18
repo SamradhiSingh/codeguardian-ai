@@ -1,0 +1,13 @@
+# Separate environment: the Microsoft Agent Framework needs mcp>=2 while langchain-mcp-adapters needs mcp<2.
+fastapi==0.162.7
+pydantic==2.14.4
+httpx==0.28.1
+python-dotenv==1.2.4
+langchain-core==1.9.4
+langchain-openai==1.8.9
+bandit==1.9.4
+ruff==0.17.7
+Jinja2==3.1.6
+reportlab==5.1.3
+azure-identity==1.27.1
+agent-framework==1.27.0

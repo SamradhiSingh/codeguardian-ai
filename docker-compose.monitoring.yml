@@ -1,0 +1,36 @@
+# Prometheus + Grafana for the app running on your laptop with uvicorn (port 8000).
+#   1. start the app:        uvicorn services.orchestrator.main:app --port 8000
+#   2. start monitoring:     docker compose -f docker-compose.monitoring.yml up -d
+#   3. open Grafana:         http://localhost:3000   (admin / admin, then change it)  -> Dashboards -> CodeGuardian
+#      Prometheus:           http://localhost:9090   (Status -> Targets, Alerts)
+# For the full Docker stack use docker-compose.yml instead - it already includes Prometheus and Grafana.
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    ports: ["9090:9090"]
+    extra_hosts: ["host.docker.internal:host-gateway"]   # lets Prometheus reach the app on your laptop (Linux needs this; Windows/Mac have it already)
+    volumes:
+      - ./monitoring/prometheus/prometheus-local.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - promdata:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    ports: ["3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/codeguardian.json
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+volumes:
+  promdata:
+  grafanadata:

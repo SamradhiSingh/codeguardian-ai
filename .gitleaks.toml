@@ -1,0 +1,7 @@
+# The seeded test repository contains FAKE secrets on purpose (they are planted defects).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "planted test secrets in the seeded evaluation repository"
+paths = ['''evaluation/seeded_repo/''']

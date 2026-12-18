@@ -1,0 +1,44 @@
+# Prometheus config for running the app on your laptop with uvicorn (not in Docker):
+#   docker compose -f docker-compose.monitoring.yml up
+# Prometheus runs in Docker and reaches your laptop through host.docker.internal.
+# In the simple local mode everything runs inside the orchestrator (port 8000), so only that target is "up".
+# The agent / MCP targets come up only if you also start those services on their ports (distributed mode).
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+# firing alerts go to Alertmanager, which posts them to Slack (docker-compose.alerts.yml).
+# If Alertmanager is not running, Prometheus still shows the alerts on its Alerts page.
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["host.docker.internal:9093"]
+
+scrape_configs:
+  - job_name: codeguardian-orchestrator
+    static_configs:
+      - targets: ["host.docker.internal:8000"]
+        labels: { service: orchestrator }
+  - job_name: codeguardian-agents
+    static_configs:
+      - targets: ["host.docker.internal:8201"]
+        labels: { service: scanner }
+      - targets: ["host.docker.internal:8202"]
+        labels: { service: validator }
+      - targets: ["host.docker.internal:8203"]
+        labels: { service: report }
+      - targets: ["host.docker.internal:8204"]
+        labels: { service: report-validator }
+      - targets: ["host.docker.internal:8205"]
+        labels: { service: pr-gate }
+  - job_name: codeguardian-mcp
+    static_configs:
+      - targets: ["host.docker.internal:8101"]
+        labels: { service: repo-mcp }
+      - targets: ["host.docker.internal:8102"]
+        labels: { service: analysis-mcp }
+      - targets: ["host.docker.internal:8103"]
+        labels: { service: github-mcp }

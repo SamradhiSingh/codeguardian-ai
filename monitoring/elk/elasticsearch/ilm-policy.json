@@ -1,0 +1,1 @@
+{"policy": {"phases": {"hot": {"actions": {}}, "delete": {"min_age": "14d", "actions": {"delete": {}}}}}}
